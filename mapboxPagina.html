@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ubicación en Tiempo Real</title>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.19.0/mapbox-gl.css" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { width: 100%; height: 100vh; }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.19.0/mapbox-gl.js"></script>
+<script type="module">
+    // Importar las funciones necesarias de Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+    // Configuración de Firebase - ¡PROTEGE ESTOS DATOS!
+    const firebaseConfig = {
+        apiKey: "AIzaSyBE7BBfWnrEyh5Sej1zCGPM538zgt0IrNs",
+        authDomain: "mapbox-835ed.firebaseapp.com",
+        projectId: "mapbox-835ed",
+        storageBucket: "mapbox-835ed.firebasestorage.app",
+        messagingSenderId: "255595031969",
+        appId: "1:255595031969:web:8c1a751defbfb09ad7afe0"
+    };
+
+    // Inicializar Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app); // Inicializar Firestore
+
+    // Configuración de Mapbox - ¡PROTEGE TU TOKEN!
+    mapboxgl.accessToken = 'pk.eyJ1IjoiaXZvLWlzbSIsImEiOiJjbW0ybjFkY2kwYTB2MnhxMnp6cDB4bzcxIn0.03uLf_Z3V8r9ASz70pMtwg';
+
+    // Crear el mapa de Mapbox
+    const map = new mapboxgl.Map({
+        container: 'map', // ID del div del mapa
+        style: 'mapbox://styles/mapbox/streets-v11', // Estilo del mapa
+        center: [0, 0], // Coordenadas iniciales (lat, long)
+        zoom: 12
+    });
+
+    // Crear un marcador
+    const marker = new mapboxgl.Marker()
+        .setLngLat([0, 0]) // Latitud y Longitud inicial
+        .addTo(map);
+
+    // Función para obtener y actualizar la ubicación en tiempo real
+    async function actualizarUbicacion() {
+    try {
+        const ubicacionRef = doc(db, "ubi", "UserUbi");
+        const docSnap = await getDoc(ubicacionRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+
+            if (data && data.latitud !== undefined && data.longitud !== undefined) {
+
+                const latitud = parseFloat(data.latitud);
+                const longitud = parseFloat(data.longitud);
+
+                if (!isNaN(latitud) && !isNaN(longitud)) {
+
+                    marker.setLngLat([longitud, latitud]);
+                    map.setCenter([longitud, latitud]);
+                }
+            }
+        }
+    } catch (error) {
+        console.log("Error al obtener los datos:", error);
+    }
+}
+
+// Ejecutar una vez al cargar
+actualizarUbicacion();
+
+// Ejecutar cada 5 segundos
+setInterval(actualizarUbicacion, 5000);
+
+
+</script>
+</body>
+</html>
